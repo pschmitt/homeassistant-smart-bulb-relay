@@ -31,10 +31,18 @@ def device_id_for_entity(hass: HomeAssistant, entity_id: str | None) -> str | No
 
 def entry_relay_device_id(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     """Return the configured relay device id, migrating from entity data if needed."""
-    return effective_entry_value(entry, CONF_RELAY_DEVICE_ID) or device_id_for_entity(
-        hass,
-        effective_entry_value(entry, CONF_RELAY_ENTITY_ID),
+    stored = effective_entry_value(entry, CONF_RELAY_DEVICE_ID)
+    from_entity = device_id_for_entity(
+        hass, effective_entry_value(entry, CONF_RELAY_ENTITY_ID)
     )
+    if stored and from_entity and stored != from_entity:
+        # A stale duplicate device (e.g. left over from before devices stopped
+        # merging across config entries) may only belong to this integration.
+        # Prefer the relay entity's real device in that case.
+        device = dr.async_get(hass).async_get(stored)
+        if device is None or set(device.config_entries) <= {entry.entry_id}:
+            return from_entity
+    return stored or from_entity
 
 
 def entry_light_device_id(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
