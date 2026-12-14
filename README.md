@@ -40,6 +40,25 @@ copy `custom_components/smart_bulb_relay/` into Home Assistant's
 | [Pairing and controls](docs/configuration.md) | Pairing choices, entities and settings |
 | [Shelly watchdog](docs/shelly-watchdog.md) | Input ownership, heartbeat, fallback and troubleshooting |
 
+## Nix
+
+The flake packages the integration for NixOS. Add it to
+`services.home-assistant.customComponents`:
+
+```nix
+{
+  inputs.smart-bulb-relay.url = "github:pschmitt/homeassistant-smart-bulb-relay";
+
+  # in a NixOS module
+  services.home-assistant.customComponents = [
+    inputs.smart-bulb-relay.packages.${pkgs.stdenv.hostPlatform.system}.smart_bulb_relay
+  ];
+}
+```
+
+Or apply `inputs.smart-bulb-relay.overlays.default` and use
+`pkgs.home-assistant-custom-components.smart_bulb_relay`.
+
 ## License
 
 [GPL-3.0](LICENSE).
